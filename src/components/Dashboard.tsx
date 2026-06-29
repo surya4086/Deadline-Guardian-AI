@@ -35,7 +35,7 @@ import {
 } from 'lucide-react';
 import { ProjectPlan, Task, DailyWorkSession } from '../types';
 import MarkdownRenderer from './MarkdownRenderer';
-import { getAccessToken, User } from '../firebase';
+import { getAccessToken, requestGoogleAccess, User } from '../firebase';
 
 interface DashboardProps {
   project: ProjectPlan;
@@ -90,10 +90,19 @@ export default function Dashboard({
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   const syncSessionsToGoogleCalendar = async () => {
-    const token = getAccessToken();
+    let token = getAccessToken();
     if (!token) {
-      alert("Please sign in with Google first to authorize Google Calendar access.");
-      return;
+      const authorize = window.confirm("To sync your sessions with Google Calendar, please authorize Google Calendar integration. Click OK to connect.");
+      if (authorize) {
+        try {
+          token = await requestGoogleAccess('calendar');
+        } catch (err) {
+          alert("Failed to authorize Google Calendar.");
+          return;
+        }
+      } else {
+        return;
+      }
     }
 
     const sessions = project.daily_work_sessions || [];
@@ -268,10 +277,19 @@ export default function Dashboard({
   };
 
   const createGoogleDriveFolders = async () => {
-    const token = getAccessToken();
+    let token = getAccessToken();
     if (!token) {
-      alert("Please sign in with Google first to authorize Google Drive access.");
-      return;
+      const authorize = window.confirm("To create project folders on your Google Drive, please authorize Google Drive integration. Click OK to connect.");
+      if (authorize) {
+        try {
+          token = await requestGoogleAccess('drive');
+        } catch (err) {
+          alert("Failed to authorize Google Drive.");
+          return;
+        }
+      } else {
+        return;
+      }
     }
     setIsCreatingDriveFolder(true);
     setDriveError(null);
@@ -346,10 +364,19 @@ export default function Dashboard({
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const token = getAccessToken();
+    let token = getAccessToken();
     if (!token) {
-      alert("Please sign in with Google first to upload files.");
-      return;
+      const authorize = window.confirm("To upload files to your Google Drive, please authorize Google Drive integration. Click OK to connect.");
+      if (authorize) {
+        try {
+          token = await requestGoogleAccess('drive');
+        } catch (err) {
+          alert("Failed to authorize Google Drive.");
+          return;
+        }
+      } else {
+        return;
+      }
     }
 
     const folderId = project.google_drive_subfolders?.[selectedUploadFolder];
